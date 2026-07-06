@@ -29,33 +29,37 @@ function encodeSession(payload: SessionPayload): string {
 }
 
 function decodeSession(token: string): SessionPayload | null {
-  const [body, signature] = token.split(".");
-  if (!body || !signature) {
+  try {
+    const [body, signature] = token.split(".");
+    if (!body || !signature) {
+      return null;
+    }
+
+    const expectedSignature = signPayload(body);
+    const actualBuffer = Buffer.from(signature);
+    const expectedBuffer = Buffer.from(expectedSignature);
+
+    if (actualBuffer.length !== expectedBuffer.length) {
+      return null;
+    }
+
+    if (!timingSafeEqual(actualBuffer, expectedBuffer)) {
+      return null;
+    }
+
+    const parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (typeof parsed?.userId !== "string" || typeof parsed?.exp !== "number") {
+      return null;
+    }
+
+    if (Date.now() >= parsed.exp) {
+      return null;
+    }
+
+    return parsed as SessionPayload;
+  } catch {
     return null;
   }
-
-  const expectedSignature = signPayload(body);
-  const actualBuffer = Buffer.from(signature);
-  const expectedBuffer = Buffer.from(expectedSignature);
-
-  if (actualBuffer.length !== expectedBuffer.length) {
-    return null;
-  }
-
-  if (!timingSafeEqual(actualBuffer, expectedBuffer)) {
-    return null;
-  }
-
-  const parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
-  if (typeof parsed?.userId !== "string" || typeof parsed?.exp !== "number") {
-    return null;
-  }
-
-  if (Date.now() >= parsed.exp) {
-    return null;
-  }
-
-  return parsed as SessionPayload;
 }
 
 export async function setSessionCookie(userId: string): Promise<void> {

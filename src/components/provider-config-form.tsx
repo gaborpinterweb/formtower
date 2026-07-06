@@ -32,31 +32,39 @@ export function ProviderConfigForm({
     setIsTesting(true);
     setTestResult(null);
 
-    const data = new FormData(formElement);
-    const payload = {
-      type: "mailgun",
-      apiKey: String(data.get("apiKey") ?? ""),
-      domain: String(data.get("domain") ?? ""),
-      defaultFromName: String(data.get("defaultFromName") ?? ""),
-      defaultFromAddress: String(data.get("defaultFromAddress") ?? ""),
-    };
+    try {
+      const data = new FormData(formElement);
+      const payload = {
+        type: "mailgun",
+        apiKey: String(data.get("apiKey") ?? ""),
+        domain: String(data.get("domain") ?? ""),
+        defaultFromName: String(data.get("defaultFromName") ?? ""),
+        defaultFromAddress: String(data.get("defaultFromAddress") ?? ""),
+      };
 
-    const response = await fetch("/api/provider/test", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
+      const response = await fetch("/api/provider/test", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
 
-    const result = (await response.json()) as { success?: boolean; error?: string };
-    setTestResult({
-      ok: Boolean(result.success),
-      message: result.success
-        ? "Connection successful."
-        : result.error || "Connection failed.",
-    });
-    setIsTesting(false);
+      const result = (await response.json()) as { success?: boolean; error?: string };
+      setTestResult({
+        ok: Boolean(result.success),
+        message: result.success
+          ? "Connection successful."
+          : result.error || "Connection failed.",
+      });
+    } catch {
+      setTestResult({
+        ok: false,
+        message: "Connection test failed unexpectedly.",
+      });
+    } finally {
+      setIsTesting(false);
+    }
   }
 
   return (
